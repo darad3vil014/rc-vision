@@ -1,0 +1,29 @@
+[package]
+name = "rc-vision-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "SQLite device/layout repository and JSON import/export persistence for RC Vision"
+
+[dependencies]
+rc-vision-core.workspace = true
+rc-vision-platform.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+url.workspace = true
+rusqlite.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+rusqlite = { workspace = true, features = ["bundled"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio.workspace = true

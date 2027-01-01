@@ -1,0 +1,271 @@
+name: CI & Release
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ci-linux:
+    name: Linux CI (fmt, clippy, test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libsqlite3-dev \
+            libdbus-1-dev \
+            libssl-dev \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libvulkan1 \
+            libgl1 \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            libgstreamer-plugins-good1.0-dev \
+            libgstreamer-plugins-bad1.0-dev \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-libav
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace --tests
+
+  ci-windows:
+    name: Windows MSVC Check & Test
+    runs-on: windows-latest
+    env:
+      GST_VERSION: "1.24.10"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Enable MSVC Developer Command Prompt (includes rc.exe)
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Set up Rust toolchain (MSVC x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          target: x86_64-pc-windows-msvc
+          components: clippy
+
+      - name: Install pkg-config-lite & GStreamer MSVC x86_64
+        shell: pwsh
+        run: |
+          choco install pkgconfiglite -y --no-progress
+          $v = $env:GST_VERSION
+          $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$v/msvc/gstreamer-1.0-msvc-x86_64-$v"
+          Invoke-WebRequest -Uri "$base.msi" -OutFile "$env:RUNNER_TEMP\gst-runtime.msi"
+          Invoke-WebRequest -Uri "$base-devel.msi" -OutFile "$env:RUNNER_TEMP\gst-devel.msi"
+          Start-Process msiexec.exe -Wait -ArgumentList '/qn', '/i', "$env:RUNNER_TEMP\gst-runtime.msi", 'ADDLOCAL=ALL'
+          Start-Process msiexec.exe -Wait -ArgumentList '/qn', '/i', "$env:RUNNER_TEMP\gst-devel.msi", 'ADDLOCAL=ALL'
+
+          $candidates = @(
+            $env:GSTREAMER_1_0_ROOT_MSVC_X86_64,
+            "C:\gstreamer\1.0\msvc_x86_64",
+            "$env:ProgramFiles\gstreamer\1.0\msvc_x86_64"
+          ) | Where-Object { $_ -and (Test-Path $_) }
+
+          $gst = $candidates | Select-Object -First 1
+          if (-not $gst) {
+            Write-Error "Could not locate installed GStreamer MSVC x86_64 directory"
+            exit 1
+          }
+          Write-Host "Using GStreamer at: $gst"
+          echo "GST_DIR=$gst" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          echo "$gst\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          echo "PKG_CONFIG_PATH=$gst\lib\pkgconfig" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          echo "LIB=$gst\lib;$env:LIB" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          echo "INCLUDE=$gst\include;$env:INCLUDE" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Verify GStreamer & resource compiler
+        shell: pwsh
+        run: |
+          gst-inspect-1.0 --version
+          rc.exe /? | Select-Object -First 2
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Windows clippy
+        shell: pwsh
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Windows tests
+        shell: pwsh
+        run: cargo test --workspace --tests
+
+  package-linux:
+    name: Build Linux x86_64 Bundle
+    needs: ci-linux
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libsqlite3-dev \
+            libdbus-1-dev \
+            libssl-dev \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libvulkan1 \
+            libgl1 \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            libgstreamer-plugins-good1.0-dev \
+            libgstreamer-plugins-bad1.0-dev
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --bin rc-vision-app
+
+      - name: Stage Linux bundle
+        run: |
+          mkdir -p dist/rc-vision-linux-x86_64
+          cp target/release/rc-vision-app dist/rc-vision-linux-x86_64/
+          cp assets/org.rcvision.RCVision.desktop dist/rc-vision-linux-x86_64/
+          cp assets/org.rcvision.RCVision.png dist/rc-vision-linux-x86_64/
+          cp assets/org.rcvision.RCVision.svg dist/rc-vision-linux-x86_64/
+          cp packaging/linux/install.sh dist/rc-vision-linux-x86_64/
+          chmod +x dist/rc-vision-linux-x86_64/rc-vision-app dist/rc-vision-linux-x86_64/install.sh
+          cp LICENSE-MIT LICENSE-APACHE README.md dist/rc-vision-linux-x86_64/
+          tar -C dist -czf dist/rc-vision-linux-x86_64.tar.gz rc-vision-linux-x86_64
+
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc-vision-linux-x86_64
+          path: dist/rc-vision-linux-x86_64.tar.gz
+
+  package-windows:
+    name: Build Windows x86_64 Bundle
+    needs: ci-windows
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    env:
+      GST_VERSION: "1.24.10"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Enable MSVC Developer Command Prompt (includes rc.exe)
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Set up Rust toolchain (MSVC x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          target: x86_64-pc-windows-msvc
+
+      - name: Install pkg-config-lite & GStreamer MSVC x86_64
+        shell: pwsh
+        run: |
+          choco install pkgconfiglite -y --no-progress
+          $v = $env:GST_VERSION
+          $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$v/msvc/gstreamer-1.0-msvc-x86_64-$v"
+          Invoke-WebRequest -Uri "$base.msi" -OutFile "$env:RUNNER_TEMP\gst-runtime.msi"
+          Invoke-WebRequest -Uri "$base-devel.msi" -OutFile "$env:RUNNER_TEMP\gst-devel.msi"
+          Start-Process msiexec.exe -Wait -ArgumentList '/qn', '/i', "$env:RUNNER_TEMP\gst-runtime.msi", 'ADDLOCAL=ALL'
+          Start-Process msiexec.exe -Wait -ArgumentList '/qn', '/i', "$env:RUNNER_TEMP\gst-devel.msi", 'ADDLOCAL=ALL'
+
+          $candidates = @(
+            $env:GSTREAMER_1_0_ROOT_MSVC_X86_64,
+            "C:\gstreamer\1.0\msvc_x86_64",
+            "$env:ProgramFiles\gstreamer\1.0\msvc_x86_64"
+          ) | Where-Object { $_ -and (Test-Path $_) }
+
+          $gst = $candidates | Select-Object -First 1
+          if (-not $gst) {
+            Write-Error "Could not locate installed GStreamer MSVC x86_64 directory"
+            exit 1
+          }
+          echo "GST_DIR=$gst" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          echo "$gst\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          echo "PKG_CONFIG_PATH=$gst\lib\pkgconfig" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          echo "LIB=$gst\lib;$env:LIB" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          echo "INCLUDE=$gst\include;$env:INCLUDE" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release executable (embedded icon & metadata)
+        shell: pwsh
+        run: cargo build --release --bin rc-vision-app
+
+      - name: Stage portable Windows bundle
+        shell: pwsh
+        run: |
+          $stage = "dist\rc-vision-windows-x86_64"
+          New-Item -ItemType Directory -Force -Path "$stage\lib\gstreamer-1.0" | Out-Null
+          Copy-Item "target\release\rc-vision-app.exe" "$stage\rc-vision-app.exe"
+          Copy-Item "$env:GST_DIR\bin\*.dll" "$stage\"
+          Copy-Item "$env:GST_DIR\lib\gstreamer-1.0\*.dll" "$stage\lib\gstreamer-1.0\"
+          Copy-Item "assets\rc-vision.ico", "LICENSE-MIT", "LICENSE-APACHE", "README.md" "$stage\"
+          Compress-Archive -Path $stage -DestinationPath "dist\rc-vision-windows-x86_64.zip" -Force
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc-vision-windows-x86_64
+          path: dist/rc-vision-windows-x86_64.zip
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [package-linux, package-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/rc-vision-linux-x86_64.tar.gz
+            release-assets/rc-vision-windows-x86_64.zip

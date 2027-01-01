@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=RCVision
+GenericName=CCTV Surveillance
+Comment=Native high-performance CCTV viewer
+Exec=rc-vision-app
+Icon=org.rcvision.RCVision
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;
+Keywords=CCTV;ONVIF;RTSP;Surveillance;Camera;NVR;DVR;
+StartupNotify=true
+StartupWMClass=org.rcvision.RCVision

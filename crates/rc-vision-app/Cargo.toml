@@ -1,0 +1,31 @@
+[package]
+name = "rc-vision-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Native desktop CCTV viewer and ONVIF/RTSP management application built in Rust"
+readme = "../../README.md"
+keywords = ["cctv", "onvif", "rtsp", "surveillance", "gstreamer"]
+categories = ["multimedia::video", "gui"]
+
+[dependencies]
+rc-vision-core.workspace = true
+rc-vision-platform.workspace = true
+rc-vision-storage.workspace = true
+rc-vision-discovery.workspace = true
+rc-vision-onvif.workspace = true
+rc-vision-vendors.workspace = true
+rc-vision-media.workspace = true
+tokio.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+eframe.workspace = true
+egui.workspace = true
+bytemuck = "1"

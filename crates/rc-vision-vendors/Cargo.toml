@@ -1,0 +1,24 @@
+[package]
+name = "rc-vision-vendors"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Manufacturer adapters (Dahua, Hikvision, CP Plus, HiLook, Uniview, Axis, Reolink, Bosch) for RC Vision"
+
+[dependencies]
+rc-vision-core.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+reqwest.workspace = true
+quick-xml.workspace = true
+chrono.workspace = true
+url.workspace = true
+rand.workspace = true
+uuid.workspace = true

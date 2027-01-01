@@ -1,0 +1,33 @@
+[package]
+name = "rc-vision-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Cross-platform desktop integration, credential vault, and XDG/portal helpers for RC Vision"
+
+[dependencies]
+rc-vision-core.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+directories.workspace = true
+aes-gcm.workspace = true
+sha2.workspace = true
+base64.workspace = true
+rand.workspace = true
+notify-rust.workspace = true
+rfd.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+secret-service.workspace = true
+ashpd.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

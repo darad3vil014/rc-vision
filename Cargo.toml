@@ -1,0 +1,72 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rc-vision-core",
+    "crates/rc-vision-platform",
+    "crates/rc-vision-storage",
+    "crates/rc-vision-discovery",
+    "crates/rc-vision-onvif",
+    "crates/rc-vision-vendors",
+    "crates/rc-vision-media",
+    "crates/rc-vision-app",
+]
+default-members = ["crates/rc-vision-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+authors = ["RCVision Contributors"]
+repository = "https://github.com/darad3vil014/rc-vision"
+homepage = "https://github.com/darad3vil014/rc-vision"
+
+[workspace.dependencies]
+rc-vision-core = { path = "crates/rc-vision-core" }
+rc-vision-platform = { path = "crates/rc-vision-platform" }
+rc-vision-storage = { path = "crates/rc-vision-storage" }
+rc-vision-discovery = { path = "crates/rc-vision-discovery" }
+rc-vision-onvif = { path = "crates/rc-vision-onvif" }
+rc-vision-vendors = { path = "crates/rc-vision-vendors" }
+rc-vision-media = { path = "crates/rc-vision-media" }
+
+tokio = { version = "1.55", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.30", features = ["v4", "serde"] }
+url = { version = "2.5", features = ["serde"] }
+
+rusqlite = { version = "0.44", features = ["chrono"] }
+directories = "6.0"
+secret-service = { version = "6.0", features = ["rt-tokio", "crypto-rust"] }
+aes-gcm = "0.11"
+sha1 = "0.11"
+sha2 = "0.11"
+base64 = "0.23"
+hex = "0.4"
+rand = "0.10"
+
+ashpd = { version = "0.14", features = ["settings"] }
+notify-rust = "4.19"
+rfd = "0.18"
+
+if-addrs = "0.16"
+ipnet = "2.12"
+mdns-sd = "0.23"
+quick-xml = "0.43"
+reqwest = { version = "0.13", features = ["json", "rustls"] }
+
+gstreamer = "0.25"
+gstreamer-app = "0.25"
+gstreamer-video = "0.25"
+gstreamer-rtsp = "0.25"
+gstreamer-sdp = "0.25"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+eframe = { version = "0.38", features = ["persistence", "wayland", "x11", "wgpu"] }
+egui = "0.38"

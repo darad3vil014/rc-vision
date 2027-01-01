@@ -1,0 +1,30 @@
+IDI_ICON1 ICON "rc-vision.ico"
+
+1 VERSIONINFO
+FILEVERSION     0,1,0,0
+PRODUCTVERSION  0,1,0,0
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0x0L
+FILEOS          0x40004L
+FILETYPE        0x1L
+FILESUBTYPE     0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "RCVision Contributors"
+            VALUE "FileDescription",  "RCVision - Native CCTV Surveillance & Management"
+            VALUE "FileVersion",      "0.1.0.0"
+            VALUE "InternalName",     "rc-vision-app"
+            VALUE "LegalCopyright",   "Dual-licensed under MIT or Apache-2.0"
+            VALUE "OriginalFilename", "rc-vision-app.exe"
+            VALUE "ProductName",      "RCVision"
+            VALUE "ProductVersion",   "0.1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

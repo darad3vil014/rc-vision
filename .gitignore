@@ -1,0 +1,30 @@
+# Cargo & packaging build outputs
+/target/
+/dist/
+**/*.rs.bk
+
+# Editor & OS metadata
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Local runtime state & sensitive user files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.enc
+*.key
+.vault.key
+credentials.enc
+*.mp4
+*.mkv
+snapshots/
+recordings/
+scratch/

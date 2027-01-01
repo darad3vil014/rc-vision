@@ -1,0 +1,29 @@
+[package]
+name = "rc-vision-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "GStreamer hardware/software RTSP decoding, passthrough recording, and snapshot engine for RC Vision"
+
+[dependencies]
+rc-vision-core.workspace = true
+tokio.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+gstreamer.workspace = true
+gstreamer-app.workspace = true
+gstreamer-video.workspace = true
+gstreamer-rtsp.workspace = true
+gstreamer-sdp.workspace = true
+image.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
